@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>GOJO TRX PREDICTOR PRO</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+        body { background-color: #0a0c15; font-family: 'Inter', system-ui, sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 16px; }
+
+        #loginOverlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(circle at 20% 30%, #0f1222, #07090f); display: flex; justify-content: center; align-items: center; z-index: 1000; backdrop-filter: blur(2px); }
+        .login-card { width: 86%; max-width: 340px; background: rgba(22, 30, 45, 0.95); backdrop-filter: blur(8px); padding: 32px 24px; border-radius: 44px; text-align: center; border: 1px solid rgba(99, 102, 241, 0.5); }
+        .login-card h2 { font-size: 1.6rem; background: linear-gradient(135deg, #a5b4fc, #818cf8); -webkit-background-clip: text; color: transparent; margin: 8px 0 12px; }
+        .login-card input { width: 90%; padding: 14px 18px; border-radius: 60px; border: 1px solid #2d3a54; background: #0a0e17; color: white; text-align: center; font-size: 1rem; margin-bottom: 22px; outline: none; }
+        .activate-btn { width: 90%; padding: 14px; border-radius: 60px; border: none; background: linear-gradient(95deg, #6366f1, #8b5cf6); color: white; font-weight: bold; cursor: pointer; }
+
+        .app-container { display: none; width: 100%; max-width: 440px; background: #121826; padding: 22px 18px 30px; border-radius: 48px; text-align: center; border: 1px solid rgba(45, 58, 84, 0.6); }
+        .brand { font-size: 0.8rem; letter-spacing: 3px; color: #818cf8; background: rgba(99, 102, 241, 0.15); padding: 6px 18px; border-radius: 40px; margin-bottom: 20px; display: inline-block; cursor: pointer; }
+        
+        /* Link styling inside brand */
+        .brand a { color: inherit; text-decoration: none; display: block; }
+
+        .slots-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 28px; background: #0f131e; padding: 12px 8px; border-radius: 48px; }
+        .slot { background: #070b12; border: 1px solid #2a3448; border-radius: 24px; padding: 12px 0; font-size: 1.6rem; font-weight: 800; color: #c7d2fe; }
+        .numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 16px 0 24px; }
+        .digit-btn { background: #1c2335; border: none; padding: 18px 0; border-radius: 60px; color: white; font-size: 1.7rem; font-weight: 700; cursor: pointer; transition: 0.1s; }
+        .digit-btn:active { transform: scale(0.95); opacity: 0.8; }
+
+        @keyframes pulseGlow {
+            0% { transform: scale(1); box-shadow: 0 0 10px rgba(0,0,0,0.2); }
+            50% { transform: scale(1.02); box-shadow: 0 0 25px currentColor; }
+            100% { transform: scale(1); box-shadow: 0 0 10px rgba(0,0,0,0.2); }
+        }
+
+        .result-card { 
+            margin-top: 12px; 
+            padding: 20px 14px; 
+            border-radius: 38px; 
+            display: none; 
+            animation: pulseGlow 2s infinite ease-in-out;
+            color: transparent;
+        }
+        
+        .prediction-big { 
+            background: linear-gradient(145deg, #ab1e2c, #6b0f1a); 
+            border: 2px solid #ff4d4d; 
+            color: rgba(255, 77, 77, 0.6);
+        }
+        
+        .prediction-small { 
+            background: linear-gradient(145deg, #1e3a8a, #0f2b6d); 
+            border: 2px solid #3b82f6; 
+            color: rgba(59, 130, 246, 0.6);
+        }
+
+        .prediction-text { font-size: 2.3rem; font-weight: 900; letter-spacing: 4px; color: white; }
+        .confidence { font-weight: 700; font-size: 1rem; background: rgba(0,0,0,0.5); display: inline-block; padding: 5px 18px; border-radius: 40px; margin-top: 12px; color: white; }
+        .acc-bar-container { height: 8px; background: rgba(0, 0, 0, 0.45); border-radius: 20px; margin-top: 18px; width: 90%; margin: 18px auto; overflow: hidden; }
+        .acc-fill { height: 100%; background: linear-gradient(90deg, #facc15, #f59e0b); width: 0%; transition: width 0.6s; }
+    </style>
+</head>
+<body onclick="initAudioTouch()">
+
+<div id="loginOverlay">
+    <div class="login-card">
+        <div style="font-size: 55px; margin-bottom: 6px;">💎</div>
+        <h2>GOJO TRX PREDICTOR</h2>
+        <input type="text" id="keyInput" placeholder="Enter Your key">
+        <button class="activate-btn" onclick="verifyKey()">⟳ ACTIVATE</button>
+    </div>
+</div>
+
+<div class="app-container" id="mainApp">
+    <div class="brand">
+        <a href="https://t.me/Gojo_Trx_ProPredicton" target="_blank">GOJO TRX PREDICTION</a>
+    </div>
+    <div class="slots-grid" id="slotsParent"></div>
+    <div class="numpad">
+        <button class="digit-btn" onclick="appendDigit(1)">1</button>
+        <button class="digit-btn" onclick="appendDigit(2)">2</button>
+        <button class="digit-btn" onclick="appendDigit(3)">3</button>
+        <button class="digit-btn" onclick="appendDigit(4)">4</button>
+        <button class="digit-btn" onclick="appendDigit(5)">5</button>
+        <button class="digit-btn" onclick="appendDigit(6)">6</button>
+        <button class="digit-btn" onclick="appendDigit(7)">7</button>
+        <button class="digit-btn" onclick="appendDigit(8)">8</button>
+        <button class="digit-btn" onclick="appendDigit(9)">9</button>
+        <button class="digit-btn" style="background: #991b1b;" onclick="control('C')">C</button>
+        <button class="digit-btn" onclick="appendDigit(0)">0</button>
+        <button class="digit-btn" style="background: #374151;" onclick="control('U')">UNDO</button>
+    </div>
+    <div id="predictionBox" class="result-card">
+        <div id="mainPrediction" class="prediction-text">---</div>
+        <div id="probValue" class="confidence">--%</div>
+        <div class="acc-bar-container"><div id="fillBar" class="acc-fill"></div></div>
+    </div>
+</div>
+
+<script>
+    let tg = window.Telegram.WebApp;
+    let digitsSequence = [];
+    let audioEnabled = false;
+
+    const slotsContainer = document.getElementById('slotsParent');
+    for(let i=0; i<10; i++) {
+        const slotDiv = document.createElement('div');
+        slotDiv.className = 'slot'; slotDiv.id = `slot_${i}`; slotDiv.innerText = '─';
+        slotsContainer.appendChild(slotDiv);
+    }
+
+    function updateSlotsUI() {
+        for(let i=0; i<10; i++) {
+            document.getElementById(`slot_${i}`).innerText = i < digitsSequence.length ? digitsSequence[i] : '─';
+        }
+    }
+
+    function computePrediction(seq) {
+        if(seq.length !== 10) return null;
+        const sumAll = seq.reduce((a,b) => a + b, 0);
+        const lastDigit = seq[9];
+        
+        let bigScore = 0; let smallScore = 0;
+        if (sumAll % 2 === 0) bigScore += 2.8; else smallScore += 2.8;
+        if (lastDigit >= 5) bigScore += 1.5; else smallScore += 1.5;
+        
+        let finalIsBig = bigScore >= smallScore;
+        if ((sumAll + Date.now()) % 100 < 15) finalIsBig = !finalIsBig;
+        
+        return {
+            side: finalIsBig ? "BIG" : "SMALL",
+            number: finalIsBig ? [5,6,7,8,9][sumAll % 5] : [0,1,2,3,4][sumAll % 5],
+            confidence: Math.floor(82 + (sumAll % 17))
+        };
+    }
+
+    function renderPrediction() {
+        if(digitsSequence.length === 10) {
+            const pred = computePrediction(digitsSequence);
+            const box = document.getElementById('predictionBox');
+            box.style.display = "block";
+            box.className = `result-card ${pred.side === "BIG" ? 'prediction-big' : 'prediction-small'}`;
+            document.getElementById('mainPrediction').innerText = `${pred.side} ${pred.number}`;
+            document.getElementById('probValue').innerText = `${pred.confidence}%`;
+            document.getElementById('fillBar').style.width = `${pred.confidence}%`;
+            speakResult(`${pred.side} ${pred.number}`);
+        }
+    }
+
+    function speakResult(text) {
+        if(!audioEnabled || !window.speechSynthesis) return;
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.pitch = 0.6; u.rate = 0.9;
+        window.speechSynthesis.speak(u);
+    }
+
+    function initAudioTouch() { if(!audioEnabled) { audioEnabled = true; let s = new SpeechSynthesisUtterance(' '); window.speechSynthesis.speak(s); } }
+
+    function appendDigit(n) {
+        speakResult(n.toString());
+        if(digitsSequence.length < 10) digitsSequence.push(n);
+        else { digitsSequence.shift(); digitsSequence.push(n); }
+        updateSlotsUI(); renderPrediction();
+    }
+
+    function control(action) {
+        if(action === 'C') digitsSequence = [];
+        else if(action === 'U') digitsSequence.pop();
+        updateSlotsUI(); 
+        document.getElementById('predictionBox').style.display = 'none';
+    }
+
+    function verifyKey() {
+        const key = document.getElementById('keyInput').value;
+        if(key.startsWith("GOJO-PRO-")) { 
+            document.getElementById('loginOverlay').style.display = 'none'; 
+            document.getElementById('mainApp').style.display = 'block'; 
+        }
+        else alert("Invalid Key");
+    }
+</script>
+</body>
+</html>
